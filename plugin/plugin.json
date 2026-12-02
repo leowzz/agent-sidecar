@@ -1,0 +1,6 @@
+{
+  "name": "agent-sidecar",
+  "displayName": "Agent Sidecar",
+  "description": "Local 3-state session monitor bridge (Hooks + Sidecar) for terminal TUI inspection and conversation management.",
+  "version": "0.1.0"
+}

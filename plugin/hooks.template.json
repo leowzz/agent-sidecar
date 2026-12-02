@@ -1,0 +1,49 @@
+{
+  "agent-sidecar-tracker": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "{{AGENT_SIDECAR_BIN}} hook --event SessionStart",
+        "timeout": 2
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "{{AGENT_SIDECAR_BIN}} hook --event PreInvocation",
+        "timeout": 2
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "{{AGENT_SIDECAR_BIN}} hook --event PreToolUse",
+            "timeout": 2
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "{{AGENT_SIDECAR_BIN}} hook --event PostToolUse",
+            "timeout": 2
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "{{AGENT_SIDECAR_BIN}} hook --event Stop",
+        "timeout": 2
+      }
+    ]
+  }
+}

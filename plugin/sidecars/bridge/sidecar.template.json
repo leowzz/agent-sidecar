@@ -1,0 +1,21 @@
+{
+  "display_name": "Sessions",
+  "description": "3-state session list (待处理 / 运行中 / 空闲) with one-click open and settle.",
+  "command": "{{AGENT_SIDECAR_BIN}}",
+  "args": ["serve"],
+  "env": {
+    "AGENT_SIDECAR_CONFIG": "{{AGENT_SIDECAR_CONFIG}}"
+  },
+  "restart_policy": "on-failure",
+  "has_web_ui": true,
+  "ui_config": {
+    "display_name": "Sessions",
+    "views": [
+      {
+        "path": "/",
+        "entrypoint": "SIDECAR_UI_ENTRYPOINT_AUX_PANE",
+        "title": "Sessions"
+      }
+    ]
+  }
+}

@@ -1,0 +1,1272 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sessions</title>
+  <script src="/preload.js"></script>
+  <style>
+    /* Fixed-height, per-section scrollable T3-style inbox sidebar. */
+    :root {
+      color-scheme: light;
+      --ag-bg: var(--background, #f6f7f8);
+      --ag-fg: var(--foreground, #181a1f);
+      --ag-fg-2: var(--secondary-foreground, #3f454d);
+      --ag-fg-muted: var(--muted-foreground, #66707a);
+      --ag-fg-faint: var(--placeholder, #949da6);
+      --ag-card: var(--card, #ffffff);
+      --ag-border: var(--border, rgba(0, 0, 0, 0.08));
+      --ag-card-border: var(--card-border, rgba(0, 0, 0, 0.09));
+      --ag-primary: var(--primary, #2563eb);
+      --ag-primary-fg: var(--primary-foreground, #ffffff);
+      --ag-panel-bg: color-mix(in srgb, var(--ag-fg) 2.2%, var(--ag-bg));
+      --ag-header-bg: color-mix(in srgb, var(--ag-fg) 3.5%, var(--ag-bg));
+      --ag-row-hover: color-mix(in srgb, var(--ag-fg) 4.5%, var(--ag-card));
+      --ag-row-active: color-mix(in srgb, var(--ag-fg) 6%, var(--ag-card));
+      --ag-row-active-ring: color-mix(in srgb, var(--ag-fg) 18%, transparent);
+      --ag-field: color-mix(in srgb, var(--ag-fg) 4%, var(--ag-card));
+      --ag-done: #16a34a;
+      --ag-approval: #d97706;
+      --ag-input: #4f46e5;
+      --ag-working: #2563eb;
+      --ag-failed: #dc2626;
+      --ag-font: var(--font-family, "Google Sans Flex", "Google Sans", -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", Roboto, sans-serif);
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --ag-bg: var(--background, #181a1f);
+      --ag-fg: var(--foreground, #eceef1);
+      --ag-fg-2: var(--secondary-foreground, #c7ccd4);
+      --ag-fg-muted: var(--muted-foreground, #9098a3);
+      --ag-fg-faint: var(--placeholder, #6b7380);
+      --ag-card: var(--card, #21242b);
+      --ag-border: var(--border, rgba(255, 255, 255, 0.09));
+      --ag-card-border: var(--card-border, rgba(255, 255, 255, 0.1));
+      --ag-panel-bg: color-mix(in srgb, var(--ag-fg) 3%, var(--ag-bg));
+      --ag-header-bg: color-mix(in srgb, var(--ag-fg) 5%, var(--ag-bg));
+      --ag-row-hover: color-mix(in srgb, var(--ag-fg) 6%, var(--ag-card));
+      --ag-row-active: color-mix(in srgb, var(--ag-fg) 9%, var(--ag-card));
+      --ag-row-active-ring: color-mix(in srgb, var(--ag-fg) 22%, transparent);
+      --ag-field: color-mix(in srgb, var(--ag-fg) 6%, var(--ag-card));
+      --ag-done: #4ade80;
+      --ag-approval: #fbbf24;
+      --ag-input: #818cf8;
+      --ag-working: #60a5fa;
+      --ag-failed: #f87171;
+    }
+
+    /* Standalone macOS WKWebView automatically follows system Dark Mode when host theme isn't injected */
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        color-scheme: dark;
+        --ag-bg: var(--background, #181a1f);
+        --ag-fg: var(--foreground, #eceef1);
+        --ag-fg-2: var(--secondary-foreground, #c7ccd4);
+        --ag-fg-muted: var(--muted-foreground, #9098a3);
+        --ag-fg-faint: var(--placeholder, #6b7380);
+        --ag-card: var(--card, #21242b);
+        --ag-border: var(--border, rgba(255, 255, 255, 0.09));
+        --ag-card-border: var(--card-border, rgba(255, 255, 255, 0.1));
+        --ag-panel-bg: color-mix(in srgb, var(--ag-fg) 3%, var(--ag-bg));
+        --ag-header-bg: color-mix(in srgb, var(--ag-fg) 5%, var(--ag-bg));
+        --ag-row-hover: color-mix(in srgb, var(--ag-fg) 6%, var(--ag-card));
+        --ag-row-active: color-mix(in srgb, var(--ag-fg) 9%, var(--ag-card));
+        --ag-row-active-ring: color-mix(in srgb, var(--ag-fg) 22%, transparent);
+        --ag-field: color-mix(in srgb, var(--ag-fg) 6%, var(--ag-card));
+        --ag-done: #4ade80;
+        --ag-approval: #fbbf24;
+        --ag-input: #818cf8;
+        --ag-working: #60a5fa;
+        --ag-failed: #f87171;
+      }
+    }
+
+    /* Explicit user override via theme toggle button (wins in both standalone app and host iframe) */
+    :root[data-ui-theme="light"] {
+      color-scheme: light;
+      --ag-bg: #f6f7f8;
+      --ag-fg: #181a1f;
+      --ag-fg-2: #3f454d;
+      --ag-fg-muted: #66707a;
+      --ag-fg-faint: #949da6;
+      --ag-card: #ffffff;
+      --ag-border: rgba(0, 0, 0, 0.08);
+      --ag-card-border: rgba(0, 0, 0, 0.09);
+      --ag-primary: #2563eb;
+      --ag-primary-fg: #ffffff;
+      --ag-panel-bg: #f0f2f4;
+      --ag-header-bg: #ebedf0;
+      --ag-row-hover: #f3f4f6;
+      --ag-row-active: #eceff3;
+      --ag-row-active-ring: rgba(24, 26, 31, 0.18);
+      --ag-field: #ffffff;
+      --ag-done: #16a34a;
+      --ag-approval: #d97706;
+      --ag-input: #4f46e5;
+      --ag-working: #2563eb;
+      --ag-failed: #dc2626;
+    }
+
+    :root[data-ui-theme="dark"] {
+      color-scheme: dark;
+      --ag-bg: #181a1f;
+      --ag-fg: #eceef1;
+      --ag-fg-2: #c7ccd4;
+      --ag-fg-muted: #9098a3;
+      --ag-fg-faint: #6b7380;
+      --ag-card: #21242b;
+      --ag-border: rgba(255, 255, 255, 0.09);
+      --ag-card-border: rgba(255, 255, 255, 0.11);
+      --ag-primary: #3b82f6;
+      --ag-primary-fg: #ffffff;
+      --ag-panel-bg: #1d2026;
+      --ag-header-bg: #23272f;
+      --ag-row-hover: #282c35;
+      --ag-row-active: #2c313c;
+      --ag-row-active-ring: rgba(236, 238, 241, 0.22);
+      --ag-field: #252932;
+      --ag-done: #4ade80;
+      --ag-approval: #fbbf24;
+      --ag-input: #818cf8;
+      --ag-working: #60a5fa;
+      --ag-failed: #f87171;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background: var(--ag-bg) !important;
+      color: var(--ag-fg) !important;
+      font-family: var(--ag-font);
+      font-size: 13px;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .topbar {
+      flex: 0 0 auto;
+      padding: 8px 10px;
+      background: var(--ag-bg);
+      border-bottom: 1px solid var(--ag-border);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .search-wrap {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .search {
+      width: 100%;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid var(--ag-border);
+      background: var(--ag-field);
+      color: var(--ag-fg);
+      font-size: 12.5px;
+      outline: none;
+      transition: border-color 0.12s ease, background 0.12s ease;
+    }
+    .search:focus {
+      border-color: var(--ag-primary);
+      background: var(--ag-card);
+    }
+    .search::placeholder {
+      color: var(--ag-fg-faint);
+    }
+
+    .icon-btn {
+      height: 28px;
+      padding: 0 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ag-fg-muted);
+      border-radius: 7px;
+      font-size: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .icon-btn:hover {
+      background: var(--ag-row-hover);
+      color: var(--ag-fg);
+    }
+
+    /* Fixed-height pane container: sections ALWAYS keep strict visual order;
+       collapsed trailing shelves sink to the bottom via .dock-spacer. */
+    .panes {
+      flex: 1 1 0;
+      min-height: 0;
+      overflow: hidden;
+      padding: 6px 8px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .dock-spacer {
+      flex: 1 1 0;
+      min-height: 0;
+    }
+
+    .section {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      border: 1px solid var(--ag-border);
+      border-radius: 10px;
+      background: var(--ag-panel-bg);
+      overflow: hidden;
+    }
+
+    .section.collapsed {
+      flex: 0 0 auto !important;
+      max-height: none !important;
+      min-height: 0 !important;
+    }
+
+    /* Snug content-fit for upper sections so 1-card groups never show giant empty boxes,
+       while still shrinking & scrolling internally when there are many items. */
+    .section-pinned  { flex: 0 1 auto; max-height: 24%; }
+    .section-ready   { flex: 0 1 auto; max-height: 48%; }
+    .section-working { flex: 0 1 auto; max-height: 32%; }
+    .section-settled { flex: 1 1 0;    min-height: 92px; }
+
+    /* When Settled is collapsed at the bottom, lift caps so Ready & Working expand freely */
+    .panes.focus-active .section-pinned  { max-height: 30%; }
+    .panes.focus-active .section-ready   { flex: 0 1 auto; max-height: none; }
+    .panes.focus-active .section-working { flex: 0 1 auto; max-height: none; }
+
+    .shelf-header {
+      flex: 0 0 auto;
+      width: 100%;
+      height: 30px;
+      padding: 0 10px;
+      border: none;
+      border-bottom: 1px solid var(--ag-border);
+      background: var(--ag-header-bg);
+      color: var(--ag-fg-2);
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      user-select: none;
+      text-align: left;
+    }
+    .section.collapsed .shelf-header {
+      border-bottom: none;
+    }
+    .shelf-header:hover {
+      color: var(--ag-fg);
+      background: color-mix(in srgb, var(--ag-fg) 6%, var(--ag-bg));
+    }
+
+    .shelf-chevron {
+      width: 11px;
+      font-size: 10px;
+      display: inline-flex;
+      justify-content: center;
+      color: var(--ag-fg-muted);
+    }
+
+    .shelf-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .shelf-dot.done { background: var(--ag-done); }
+    .shelf-dot.working { background: var(--ag-working); }
+    .shelf-dot.settled { background: var(--ag-fg-faint); opacity: 0.55; }
+
+    .shelf-count {
+      margin-left: auto;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      color: var(--ag-fg-muted);
+      background: color-mix(in srgb, var(--ag-fg) 7%, transparent);
+      padding: 0 6px;
+      height: 17px;
+      line-height: 17px;
+      border-radius: 999px;
+      font-size: 11px;
+    }
+
+    /* Independent scroll body inside each section */
+    .section-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 6px;
+      scrollbar-width: thin;
+      scrollbar-color: color-mix(in srgb, var(--ag-fg) 22%, transparent) transparent;
+    }
+
+    .cards {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .card {
+      background: var(--ag-card);
+      border: 1px solid var(--ag-card-border);
+      border-radius: 9px;
+      padding: 7px 10px 8px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: background 0.12s ease, border-color 0.12s ease, opacity 0.15s ease;
+    }
+
+    .card:hover {
+      background: var(--ag-row-hover);
+    }
+
+    .card.current {
+      background: var(--ag-row-active);
+      border-color: var(--ag-row-active-ring);
+      box-shadow: inset 0 0 0 1px var(--ag-row-active-ring);
+    }
+
+    .card.receded {
+      opacity: 0.74;
+    }
+    .card.receded:hover,
+    .card.receded:focus-within,
+    .card.current {
+      opacity: 1;
+    }
+
+    .card-row1 {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+      height: 20px;
+    }
+
+    .card-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    .monogram {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 20px;
+      height: 18px;
+      padding: 0 4px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      flex-shrink: 0;
+    }
+
+    .repo-name {
+      color: var(--ag-fg-muted);
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .pin-icon {
+      color: var(--ag-fg-muted);
+      opacity: 0.8;
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .status-slot {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-end;
+      min-width: 36px;
+      height: 20px;
+      flex-shrink: 0;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .slot-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      transition: opacity 0.12s ease;
+    }
+
+    .slot-age { color: var(--ag-fg-muted); }
+    .slot-done { color: var(--ag-done); font-weight: 500; }
+    .slot-approval { color: var(--ag-approval); font-weight: 500; }
+    .slot-input { color: var(--ag-input); font-weight: 500; }
+    .slot-failed { color: var(--ag-failed); font-weight: 500; }
+    .slot-working { color: var(--ag-working); font-weight: 500; }
+
+    .spinner {
+      width: 11px;
+      height: 11px;
+      border: 1.6px solid color-mix(in srgb, var(--ag-working) 28%, transparent);
+      border-top-color: var(--ag-working);
+      border-radius: 50%;
+      display: inline-block;
+      animation: spin 0.9s linear infinite;
+      flex-shrink: 0;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .hover-actions {
+      position: absolute;
+      right: -4px;
+      top: 50%;
+      transform: translateY(-50%);
+      opacity: 0;
+      pointer-events: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      transition: opacity 0.12s ease;
+    }
+
+    .hover-action {
+      border: none;
+      background: transparent;
+      color: var(--ag-fg-muted);
+      border-radius: 6px;
+      padding: 2px 5px;
+      font-size: 11.5px;
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      transition: color 0.12s ease, background 0.12s ease;
+    }
+
+    .card:hover .slot-label,
+    .slim-row:hover .slot-label {
+      opacity: 0;
+    }
+
+    .card:hover .hover-actions,
+    .slim-row:hover .hover-actions {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .hover-action:hover {
+      color: var(--ag-fg);
+      background: color-mix(in srgb, var(--ag-fg) 7%, transparent);
+    }
+
+    .hover-action.spinning svg {
+      animation: spin 0.8s linear infinite;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ag-fg);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.35;
+    }
+
+    .slim-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .slim-row {
+      height: 32px;
+      padding: 0 7px;
+      border-radius: 7px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--ag-fg-muted);
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+    .slim-row:hover {
+      background: var(--ag-row-hover);
+      color: var(--ag-fg);
+    }
+    .slim-row .monogram {
+      opacity: 0.45;
+      filter: grayscale(1);
+    }
+    .slim-row:hover .monogram {
+      opacity: 1;
+      filter: none;
+    }
+    .slim-title {
+      flex: 1;
+      min-width: 0;
+      font-size: 12.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .empty {
+      padding: 24px 12px;
+      text-align: center;
+      color: var(--ag-fg-muted);
+      font-size: 12.5px;
+    }
+
+    .toast {
+      position: fixed;
+      left: 10px;
+      right: 10px;
+      bottom: 10px;
+      padding: 8px 12px;
+      border-radius: 9px;
+      background: rgba(24, 26, 31, 0.92);
+      color: #fff;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(6px);
+      transition: opacity 0.16s ease, transform 0.16s ease;
+      z-index: 20;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .toast.interactive {
+      pointer-events: auto;
+    }
+    .toast-undo {
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background: transparent;
+      color: #fff;
+      border-radius: 5px;
+      padding: 1px 7px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .toast-undo:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <button type="button" class="icon-btn" id="btn-theme" title="切换浅色 / 暗色主题" aria-label="切换浅色或暗色主题"></button>
+      <div class="search-wrap">
+        <input type="search" id="search" class="search" placeholder="筛选 repo 或会话…" autocomplete="off" />
+      </div>
+      <button type="button" class="icon-btn" id="btn-refresh" title="刷新（按住 Shift 点击重载界面）">↻</button>
+    </header>
+
+    <main class="panes" id="panes">
+      <div class="empty">正在加载会话…</div>
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      const BADGE_PALETTE = [
+        { bg: 'rgba(14, 165, 233, 0.15)', fg: '#0284c7' },
+        { bg: 'rgba(34, 197, 94, 0.15)',  fg: '#16a34a' },
+        { bg: 'rgba(245, 158, 11, 0.16)', fg: '#d97706' },
+        { bg: 'rgba(168, 85, 247, 0.15)', fg: '#9333ea' },
+        { bg: 'rgba(244, 63, 94, 0.14)',  fg: '#e11d48' },
+      ];
+
+      const ICON_CHECK = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`;
+      const ICON_UNDO  = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>`;
+      const ICON_PIN   = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>`;
+      const ICON_SUN   = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>`;
+      const ICON_MOON  = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`;
+      const ICON_SPARK = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>`;
+
+      function loadExpandedState() {
+        const defaults = { pinned: true, ready: true, working: true, settled: false };
+        try {
+          const raw = localStorage.getItem('agy_sessions_expanded_v1');
+          if (!raw) return defaults;
+          return { ...defaults, ...JSON.parse(raw) };
+        } catch {
+          return defaults;
+        }
+      }
+
+      function saveExpandedState(exp) {
+        try {
+          localStorage.setItem('agy_sessions_expanded_v1', JSON.stringify(exp));
+        } catch {
+          // Ignore storage unavailability in opaque iframes
+        }
+      }
+
+      const state = {
+        sessions: [],
+        query: '',
+        expanded: loadExpandedState(),
+        scrollTop: {},
+        settling: new Set(),
+        summarizing: new Set(),
+        selectedConvId: '',
+        toastTimer: null,
+        bootUiVersion: '',
+        lastRenderSig: '',
+      };
+
+      const $panes = document.getElementById('panes');
+      const $theme = document.getElementById('btn-theme');
+      const $search = document.getElementById('search');
+      const $refresh = document.getElementById('btn-refresh');
+      const $toast = document.getElementById('toast');
+
+      function getEffectiveTheme() {
+        const manual = document.documentElement.getAttribute('data-ui-theme');
+        if (manual === 'light' || manual === 'dark') return manual;
+        const host = document.documentElement.getAttribute('data-theme');
+        if (host === 'light' || host === 'dark') return host;
+        return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+
+      function syncThemeButton() {
+        const dark = getEffectiveTheme() === 'dark';
+        $theme.innerHTML = dark ? ICON_SUN : ICON_MOON;
+        $theme.title = dark ? '切换到浅色主题' : '切换到暗色主题';
+      }
+
+      function initTheme() {
+        try {
+          const saved = localStorage.getItem('agy_sessions_theme_v1');
+          if (saved === 'light' || saved === 'dark') {
+            document.documentElement.setAttribute('data-ui-theme', saved);
+          }
+        } catch {
+          // Ignore storage errors
+        }
+        syncThemeButton();
+      }
+
+      $theme.addEventListener('click', () => {
+        const next = getEffectiveTheme() === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-ui-theme', next);
+        try {
+          localStorage.setItem('agy_sessions_theme_v1', next);
+        } catch {
+          // Ignore storage errors
+        }
+        syncThemeButton();
+      });
+
+      if (window.matchMedia) {
+        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', syncThemeButton);
+      }
+      initTheme();
+
+      function apiFetch(url, options) {
+        if (window.sidecar && typeof window.sidecar.fetch === 'function') {
+          return window.sidecar.fetch(url, options);
+        }
+        return fetch(url, options);
+      }
+
+      function showToast(msg, undoConv) {
+        if (undoConv) {
+          $toast.innerHTML = `<span>${esc(msg)}</span><button type="button" class="toast-undo" id="btn-undo">撤销</button>`;
+          $toast.classList.add('interactive');
+          const btn = document.getElementById('btn-undo');
+          if (btn) btn.addEventListener('click', () => unsettleSession(undoConv));
+        } else {
+          $toast.textContent = msg;
+          $toast.classList.remove('interactive');
+        }
+        $toast.classList.add('show');
+        clearTimeout(state.toastTimer);
+        state.toastTimer = setTimeout(() => {
+          $toast.classList.remove('show', 'interactive');
+        }, undoConv ? 4500 : 2800);
+      }
+      window.__agyToast = (msg) => showToast(msg);
+
+      function esc(str) {
+        return String(str || '').replace(/[&<>"']/g, (c) => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[c]));
+      }
+
+      function monogram(repo) {
+        const clean = String(repo || 'antigravity').trim();
+        const parts = clean.split(/[-_./\s]+/).filter(Boolean);
+        let letters = '';
+        if (parts.length >= 2) {
+          letters = (parts[0][0] || '') + (parts[1][0] || '');
+        } else {
+          letters = clean.replace(/[^a-zA-Z0-9]/g, '').slice(0, 2);
+        }
+        letters = letters.toUpperCase();
+        return letters.length === 2 ? letters : (letters + 'AG').slice(0, 2);
+      }
+
+      function badgeStyle(repo) {
+        let h = 0;
+        for (const ch of String(repo || '')) h = (h + ch.charCodeAt(0)) % 997;
+        const c = BADGE_PALETTE[h % BADGE_PALETTE.length];
+        return `background:${c.bg};color:${c.fg}`;
+      }
+
+      function formatAge(iso) {
+        if (!iso) return '-';
+        const ts = Date.parse(iso);
+        if (Number.isNaN(ts)) return '-';
+        const sec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+        if (sec < 60) return '刚刚';
+        const min = Math.floor(sec / 60);
+        if (min < 60) return `${min} 分钟`;
+        const hr = Math.floor(min / 60);
+        if (hr < 24) return `${hr} 小时`;
+        const day = Math.floor(hr / 24);
+        if (day < 14) return `${day} 天`;
+        const d = new Date(ts);
+        return `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function formatDuration(iso) {
+        if (!iso) return '';
+        const ts = Date.parse(iso);
+        if (Number.isNaN(ts)) return '';
+        const sec = Math.max(1, Math.floor((Date.now() - ts) / 1000));
+        if (sec < 60) return `${sec}s`;
+        const min = Math.floor(sec / 60);
+        const rem = sec % 60;
+        return rem > 0 ? `${min}m ${rem}s` : `${min}m`;
+      }
+
+      async function openConversation(session) {
+        if (!session || !session.id) return;
+        // Keep completed/unread items in 待查看 when clicked; only manual 收尾 (or resuming work) moves them out.
+        state.selectedConvId = session.id;
+        render(true);
+
+        // Inside Antigravity Aux Pane: native zero-latency switch
+        if (window.parent !== window && window.sidecar?.ui?.toggleConversation) {
+          window.sidecar.ui.toggleConversation(session.id);
+          return;
+        }
+
+        // Inside native macOS AgentSessions.app: use native WKScriptMessageHandler + CGEvent
+        if (window.webkit?.messageHandlers?.openConversation) {
+          window.webkit.messageHandlers.openConversation.postMessage({ title: session.title });
+          return;
+        }
+
+        // Plain browser fallback: server-side AppleScript jump
+        try {
+          const res = await apiFetch('/api/open', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ title: session.title }),
+          });
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.mode === 'manual' && data.message) {
+              showToast(data.message);
+            }
+          }
+        } catch (err) {
+          showToast(`打开失败：${err.message || err}`);
+        }
+      }
+
+      async function settleSession(session, ev) {
+        ev.stopPropagation();
+        if (!session || session.pinned || state.settling.has(session.id)) return;
+        state.settling.add(session.id);
+        const prevUnread = session.unread;
+        session.settled = true;
+        session.unread = false;
+        render(true);
+        try {
+          const res = await apiFetch('/api/settle', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ conversationId: session.id }),
+          });
+          if (!res.ok) throw new Error(await res.text());
+          showToast(`已收尾：${visibleTitle(session)}`, session);
+        } catch (err) {
+          session.settled = false;
+          session.unread = prevUnread;
+          render(true);
+          showToast(`收尾失败：${err.message || err}`);
+        } finally {
+          state.settling.delete(session.id);
+        }
+      }
+
+      async function unsettleSession(session, ev) {
+        if (ev) ev.stopPropagation();
+        if (!session || state.settling.has(session.id)) return;
+        state.settling.add(session.id);
+        session.settled = false;
+        render(true);
+        try {
+          const res = await apiFetch('/api/unsettle', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ conversationId: session.id }),
+          });
+          if (!res.ok) throw new Error(await res.text());
+          showToast(`已恢复：${session.title}`);
+        } catch (err) {
+          session.settled = true;
+          render(true);
+          showToast(`恢复失败：${err.message || err}`);
+        } finally {
+          state.settling.delete(session.id);
+        }
+      }
+
+      function renderStatusSlot(s) {
+        if (s.bucket === 'needs_attention') {
+          if (s.attentionKind === 'question') return `<span class="slot-label slot-input">等待回答</span>`;
+          if (s.attentionKind === 'error') return `<span class="slot-label slot-failed">异常</span>`;
+          return `<span class="slot-label slot-approval">待审批</span>`;
+        }
+        if (s.bucket === 'working') {
+          const since = s.stateSince || s.updatedAt || '';
+          const dur = formatDuration(since);
+          return `<span class="slot-label slot-working"><span class="spinner"></span>运行中 <span class="live-dur" data-since="${esc(since)}">${esc(dur)}</span></span>`;
+        }
+        if (s.unread) {
+          return `<span class="slot-label slot-done">${ICON_CHECK}<span>已完成</span></span>`;
+        }
+        return `<span class="slot-label slot-age">${esc(formatAge(s.updatedAt))}</span>`;
+      }
+
+      function isReceded(s, isCurrent) {
+        if (isCurrent || s.pinned) return false;
+        if (s.bucket === 'needs_attention') return false;
+        if (s.bucket === 'working') return true;
+        return !s.unread;
+      }
+
+      async function resummarizeSession(session, ev) {
+        if (ev) ev.stopPropagation();
+        if (!session || state.summarizing.has(session.id)) return;
+        state.summarizing.add(session.id);
+        render(true);
+        showToast('正在重新生成中文摘要…');
+        try {
+          const res = await apiFetch('/api/resummarize', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ conversationId: session.id }),
+          });
+          if (!res.ok) throw new Error(await res.text());
+          const data = await res.json();
+          if (data && data.displayTitle) {
+            session.displayTitle = data.displayTitle;
+            showToast(`已更新摘要：${data.displayTitle}`);
+          }
+        } catch (err) {
+          showToast(`摘要失败：${err.message || err}`);
+        } finally {
+          state.summarizing.delete(session.id);
+          render(true);
+        }
+      }
+
+      function visibleTitle(s) {
+        return (s.displayTitle && s.displayTitle.trim()) || s.title || '';
+      }
+
+      function titleTooltip(s) {
+        if (s.displayTitle && s.displayTitle.trim() && s.title && s.displayTitle !== s.title) {
+          return `${s.displayTitle}\n原标题: ${s.title}`;
+        }
+        return s.title || '';
+      }
+
+      function renderCard(s, currentConvId) {
+        const repo = s.repoName || 'antigravity';
+        const isCurrent = Boolean(currentConvId && currentConvId === s.id);
+        const receded = isReceded(s, isCurrent);
+        const allowSettle = !s.pinned;
+        const isSum = state.summarizing.has(s.id);
+        const pinHtml = s.pinned ? `<span class="pin-icon" title="已固定">${ICON_PIN}</span>` : '';
+        const resummarizeBtn = `<button type="button" class="hover-action ${isSum ? 'spinning' : ''}" data-resummarize="${esc(s.id)}" title="重新生成中文摘要">${ICON_SPARK}</button>`;
+        const settleBtn = allowSettle
+          ? `<button type="button" class="hover-action" data-settle="${esc(s.id)}" title="收尾">${ICON_CHECK}<span>收尾</span></button>`
+          : '';
+
+        return `
+          <div class="card ${isCurrent ? 'current' : ''} ${receded ? 'receded' : ''}" data-id="${esc(s.id)}">
+            <div class="card-row1">
+              <div class="card-left">
+                <span class="monogram" style="${badgeStyle(repo)}">${esc(monogram(repo))}</span>
+                <span class="repo-name" title="${esc(repo)}">${esc(repo)}</span>
+                ${pinHtml}
+              </div>
+              <div class="status-slot">
+                ${renderStatusSlot(s)}
+                <span class="hover-actions">${resummarizeBtn}${settleBtn}</span>
+              </div>
+            </div>
+            <div class="card-title" title="${esc(titleTooltip(s))}">${esc(visibleTitle(s))}</div>
+          </div>
+        `;
+      }
+
+      function renderSlimSettled(s) {
+        const repo = s.repoName || 'antigravity';
+        return `
+          <div class="slim-row" data-id="${esc(s.id)}">
+            <span class="monogram" style="${badgeStyle(repo)}">${esc(monogram(repo))}</span>
+            <span class="slim-title" title="${esc(titleTooltip(s))}">${esc(visibleTitle(s))}</span>
+            <span class="status-slot">
+              <span class="slot-label slot-age">${esc(formatAge(s.settledAt || s.updatedAt))}</span>
+              <span class="hover-actions">
+                <button type="button" class="hover-action" data-unsettle="${esc(s.id)}" title="恢复到列表">${ICON_UNDO}<span>恢复</span></button>
+              </span>
+            </span>
+          </div>
+        `;
+      }
+
+      function sortReady(items) {
+        const rank = (s) => {
+          if (s.bucket === 'needs_attention') return 0;
+          if (s.unread) return 1;
+          return 2;
+        };
+        return [...items].sort((a, b) => {
+          const d = rank(a) - rank(b);
+          if (d !== 0) return d;
+          return (Date.parse(b.updatedAt) || 0) - (Date.parse(a.updatedAt) || 0);
+        });
+      }
+
+      function renderSection({ key, label, iconHtml, count, bodyHtml }) {
+        const isOpen = !!state.expanded[key];
+        return `
+          <section class="section section-${key} ${isOpen ? '' : 'collapsed'}">
+            <button type="button" class="shelf-header" data-shelf="${key}">
+              <span class="shelf-chevron">${isOpen ? '▾' : '▸'}</span>
+              ${iconHtml}
+              <span>${label}</span>
+              <span class="shelf-count">${count}</span>
+            </button>
+            ${isOpen ? `<div class="section-body" data-scroll-key="${key}">${bodyHtml}</div>` : ''}
+          </section>
+        `;
+      }
+
+      function captureScrolls() {
+        $panes.querySelectorAll('.section-body[data-scroll-key]').forEach((el) => {
+          state.scrollTop[el.dataset.scrollKey] = el.scrollTop;
+        });
+      }
+
+      function restoreScrolls() {
+        $panes.querySelectorAll('.section-body[data-scroll-key]').forEach((el) => {
+          const saved = state.scrollTop[el.dataset.scrollKey];
+          if (typeof saved === 'number' && saved > 0) el.scrollTop = saved;
+          el.addEventListener('scroll', () => {
+            state.scrollTop[el.dataset.scrollKey] = el.scrollTop;
+          }, { passive: true });
+        });
+      }
+
+      function render(force = false) {
+        const q = state.query.trim().toLowerCase();
+        const matches = (s) => {
+          if (!q) return true;
+          const hay = `${s.repoName || ''} ${s.displayTitle || ''} ${s.title || ''} ${s.statusLabel || ''}`.toLowerCase();
+          return hay.includes(q);
+        };
+
+        const pinned = [];
+        const ready = [];
+        const working = [];
+        const settled = [];
+
+        for (const s of state.sessions) {
+          if (!matches(s)) continue;
+          if (s.pinned) {
+            pinned.push(s);
+          } else if (s.settled) {
+            settled.push(s);
+          } else if (s.bucket === 'working') {
+            working.push(s);
+          } else {
+            ready.push(s);
+          }
+        }
+
+        const sortedReady = sortReady(ready);
+        const currentConvId = (window.parent !== window && window.sidecar?.conversationId) || state.selectedConvId || '';
+
+        // Strict fixed order: pinned -> ready -> working -> settled (no Recent group).
+        const ordered = [];
+        if (pinned.length > 0) {
+          ordered.push({
+            key: 'pinned',
+            expanded: !!state.expanded.pinned,
+            html: renderSection({
+              key: 'pinned',
+              label: '已固定',
+              iconHtml: `<span class="pin-icon">${ICON_PIN}</span>`,
+              count: pinned.length,
+              bodyHtml: `<div class="cards">${pinned.map((s) => renderCard(s, currentConvId)).join('')}</div>`,
+            }),
+          });
+        }
+        if (sortedReady.length > 0) {
+          ordered.push({
+            key: 'ready',
+            expanded: !!state.expanded.ready,
+            html: renderSection({
+              key: 'ready',
+              label: '待查看',
+              iconHtml: '<span class="shelf-dot done"></span>',
+              count: sortedReady.length,
+              bodyHtml: `<div class="cards">${sortedReady.map((s) => renderCard(s, currentConvId)).join('')}</div>`,
+            }),
+          });
+        }
+        if (working.length > 0) {
+          ordered.push({
+            key: 'working',
+            expanded: !!state.expanded.working,
+            html: renderSection({
+              key: 'working',
+              label: '运行中',
+              iconHtml: '<span class="shelf-dot working"></span>',
+              count: working.length,
+              bodyHtml: `<div class="cards">${working.map((s) => renderCard(s, currentConvId)).join('')}</div>`,
+            }),
+          });
+        }
+        if (settled.length > 0) {
+          ordered.push({
+            key: 'settled',
+            expanded: !!state.expanded.settled,
+            html: renderSection({
+              key: 'settled',
+              label: '已收尾',
+              iconHtml: '<span class="shelf-dot settled"></span>',
+              count: settled.length,
+              bodyHtml: `<div class="slim-list">${settled.map(renderSlimSettled).join('')}</div>`,
+            }),
+          });
+        }
+
+        const focusActive = !(settled.length > 0 && state.expanded.settled);
+        $panes.classList.toggle('focus-active', focusActive);
+
+        let html = '';
+        if (ordered.length === 0) {
+          html = '<div class="empty">没有匹配的会话</div>';
+        } else {
+          let trailingCollapsedStart = ordered.length;
+          while (trailingCollapsedStart > 0 && !ordered[trailingCollapsedStart - 1].expanded) {
+            trailingCollapsedStart--;
+          }
+          const hasGrowSectionBefore = ordered
+            .slice(0, trailingCollapsedStart)
+            .some((sec) => sec.expanded && sec.key === 'settled');
+
+          const parts = [];
+          for (let i = 0; i < ordered.length; i++) {
+            if (i === trailingCollapsedStart && trailingCollapsedStart < ordered.length && !hasGrowSectionBefore) {
+              parts.push('<div class="dock-spacer"></div>');
+            }
+            parts.push(ordered[i].html);
+          }
+          html = parts.join('');
+        }
+
+        if (!force && html === state.lastRenderSig) {
+          return;
+        }
+        state.lastRenderSig = html;
+
+        captureScrolls();
+        $panes.innerHTML = html;
+        restoreScrolls();
+
+        const byId = new Map(state.sessions.map((s) => [s.id, s]));
+        $panes.querySelectorAll('.card, .slim-row').forEach((el) => {
+          el.addEventListener('click', () => openConversation(byId.get(el.dataset.id)));
+        });
+        $panes.querySelectorAll('[data-resummarize]').forEach((btn) => {
+          btn.addEventListener('click', (ev) => resummarizeSession(byId.get(btn.dataset.resummarize), ev));
+        });
+        $panes.querySelectorAll('[data-settle]').forEach((btn) => {
+          btn.addEventListener('click', (ev) => settleSession(byId.get(btn.dataset.settle), ev));
+        });
+        $panes.querySelectorAll('[data-unsettle]').forEach((btn) => {
+          btn.addEventListener('click', (ev) => unsettleSession(byId.get(btn.dataset.unsettle), ev));
+        });
+        $panes.querySelectorAll('.shelf-header').forEach((hdr) => {
+          hdr.addEventListener('click', () => {
+            const k = hdr.dataset.shelf;
+            state.expanded[k] = !state.expanded[k];
+            saveExpandedState(state.expanded);
+            render(true);
+          });
+        });
+      }
+
+      async function checkUiVersion() {
+        try {
+          const res = await apiFetch('/api/ui-version', { method: 'GET' });
+          if (!res.ok) return;
+          const data = await res.json();
+          if (!data || !data.version) return;
+          if (!state.bootUiVersion) {
+            state.bootUiVersion = data.version;
+          } else if (data.version !== state.bootUiVersion) {
+            window.location.reload();
+          }
+        } catch {
+          // Ignore version check errors
+        }
+      }
+
+      let inFlight = false;
+      async function poll(force = false) {
+        if (inFlight) return;
+        if (!force && (document.hidden || window.innerWidth === 0 || window.innerHeight === 0)) return;
+        inFlight = true;
+        try {
+          const url = force ? '/api/snapshot?refresh=1' : '/api/snapshot';
+          const res = await apiFetch(url, { method: 'GET' });
+          if (!res.ok) return;
+          const data = await res.json();
+          if (Array.isArray(data.sessions)) {
+            state.sessions = data.sessions;
+            render(false);
+          }
+        } catch {
+          // Ignore transient poll errors
+        } finally {
+          inFlight = false;
+        }
+        checkUiVersion();
+      }
+
+      // Primary transport: SSE push (0 idle requests, 0 DOM rebuilds when unchanged)
+      let es = null;
+      let sseHealthy = false;
+      function connectSSE() {
+        if (typeof EventSource === 'undefined') return;
+        try {
+          es = new EventSource('/api/events');
+          es.addEventListener('snapshot', (ev) => {
+            sseHealthy = true;
+            try {
+              const data = JSON.parse(ev.data);
+              if (Array.isArray(data.sessions)) {
+                state.sessions = data.sessions;
+                render(false);
+              }
+            } catch {
+              // Ignore malformed SSE frame
+            }
+          });
+          es.onerror = () => {
+            sseHealthy = false;
+          };
+        } catch {
+          sseHealthy = false;
+        }
+      }
+
+      // In-place duration tick: updates ONLY textContent of .live-dur nodes (zero innerHTML flicker!)
+      function tickWorkingDurations() {
+        if (document.hidden) return;
+        $panes.querySelectorAll('.live-dur[data-since]').forEach((el) => {
+          const next = formatDuration(el.dataset.since);
+          if (el.textContent !== next) el.textContent = next;
+        });
+      }
+
+      $search.addEventListener('input', () => {
+        state.query = $search.value;
+        render(true);
+      });
+
+      $refresh.addEventListener('click', (ev) => {
+        if (ev.shiftKey) {
+          window.location.reload();
+          return;
+        }
+        poll(true);
+        showToast('已刷新');
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+          poll(true);
+          tickWorkingDurations();
+        }
+      });
+
+      poll(true);
+      connectSSE();
+      // Fallback poll only when SSE isn't connected; version check runs gently every 15s.
+      setInterval(() => { if (!sseHealthy) poll(false); }, 3000);
+      setInterval(checkUiVersion, 15000);
+      setInterval(tickWorkingDurations, 1000);
+    })();
+  </script>
+</body>
+</html>

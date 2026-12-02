@@ -1,0 +1,9 @@
+bin/
+.env
+.env.*
+!.env.example
+.DS_Store
+*.log
+*.sock
+plugin/hooks.json
+plugin/sidecars/bridge/sidecar.json
